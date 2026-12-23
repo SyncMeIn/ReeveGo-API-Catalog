@@ -1,0 +1,39 @@
+{
+  "sources": [
+    {
+      "provider": "alibaba",
+      "source_id": "aliyun-openapi-meta",
+      "format": "aliyun-meta-v1",
+      "base_url": "https://api.aliyun.com",
+      "allowed_host": "api.aliyun.com",
+      "license": "Apache-2.0 / Alibaba Cloud OpenAPI Metadata",
+      "enabled": true,
+      "refresh": "daily",
+      "include": [
+        { "product": "ESA", "versions": ["2024-09-10"] },
+        { "product": "ECS", "versions": ["2014-05-26"] },
+        { "product": "Alidns", "versions": ["2015-01-09"] }
+      ]
+    },
+    {
+      "provider": "cloudflare",
+      "source_id": "cloudflare-api-schemas",
+      "format": "openapi-v3",
+      "base_url": "https://raw.githubusercontent.com",
+      "allowed_host": "raw.githubusercontent.com",
+      "license": "BSD-3-Clause",
+      "enabled": false,
+      "refresh": "daily"
+    },
+    {
+      "provider": "aws",
+      "source_id": "aws-api-models",
+      "format": "smithy-ast-v2",
+      "base_url": "https://raw.githubusercontent.com",
+      "allowed_host": "raw.githubusercontent.com",
+      "license": "Apache-2.0",
+      "enabled": false,
+      "refresh": "daily"
+    }
+  ]
+}
