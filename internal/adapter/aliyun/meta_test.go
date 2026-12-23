@@ -93,3 +93,29 @@ func TestFetchAndParse(t *testing.T) {
 		t.Fatalf("unexpected fetch result: rev=%q ops=%d", b.SourceRevision, len(b.Operations))
 	}
 }
+
+func TestGetOnlyEndpointWithOptionalArrayStaysGET(t *testing.T) {
+	raw := `{
+		"info": {"title": "ESA", "product": "ESA", "version": "2024-09-10"},
+		"apis": {
+			"ListSites": {
+				"summary": "List sites",
+				"methods": ["GET"],
+				"path": "/",
+				"parameters": [
+					{"name": "SiteName", "in": "query", "required": false, "schema": {"type": "string"}},
+					{"name": "TagFilter", "in": "query", "required": false, "schema": {"type": "array", "items": {"type": "object"}}}
+				]
+			}
+		}
+	}`
+	src := schema.SourceConfig{Provider: "alibaba", SourceID: "aliyun-meta", Format: "aliyun-meta-v1"}
+	b, err := ParseAPIDocs(src, "ESA", "2024-09-10", "r1", "https://api.aliyun.com/esa", []byte(raw))
+	if err != nil {
+		t.Fatalf("ParseAPIDocs: %v", err)
+	}
+	h := b.Docs[0].CallingHint
+	if h == nil || h.Method != "GET" || len(h.RequiredHeaders) != 0 {
+		t.Fatalf("GET-only ListSites with optional array must stay GET without Content-Type header, got %+v", h)
+	}
+}

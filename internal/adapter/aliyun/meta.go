@@ -126,6 +126,15 @@ func ParseAPIDocs(src schema.SourceConfig, product, version, revision, sourceURL
 
 	for _, name := range names {
 		api := doc.APIs[name]
+		hasGET, hasPOST := false, false
+		for _, m := range api.Methods {
+			switch strings.ToUpper(m) {
+			case "GET":
+				hasGET = true
+			case "POST":
+				hasPOST = true
+			}
+		}
 		method := "GET"
 		if len(api.Methods) > 0 {
 			method = strings.ToUpper(api.Methods[0])
@@ -139,7 +148,7 @@ func ParseAPIDocs(src schema.SourceConfig, product, version, revision, sourceURL
 		paramNames := make([]string, 0, len(api.Parameters))
 		reqProps := map[string]any{}
 		var reqRequired []string
-		hasArrayParam := false
+		hasRequiredComplex := false
 		for _, p := range api.Parameters {
 			paramNames = append(paramNames, p.Name)
 			expanded := expandRef(p.Schema, doc.Components.Schemas, 0, map[string]bool{})
@@ -155,8 +164,11 @@ func ParseAPIDocs(src schema.SourceConfig, product, version, revision, sourceURL
 			if p.Required {
 				reqRequired = append(reqRequired, p.Name)
 			}
-			if t, _ := expanded["type"].(string); t == "array" || t == "object" {
-				hasArrayParam = true
+			if t, _ := expanded["type"].(string); p.Required && (t == "array" || t == "object") {
+				hasRequiredComplex = true
+			}
+			if p.Required && strings.EqualFold(p.In, "body") {
+				hasRequiredComplex = true
 			}
 			reqProps[p.Name] = expanded
 		}
@@ -175,10 +187,15 @@ func ParseAPIDocs(src schema.SourceConfig, product, version, revision, sourceURL
 		if readHint {
 			toolHint = "cloud_api_query"
 		}
-		notes := "ACS3 proxy automatically injects x-acs-date (ISO 8601) and signature headers."
-		reqHeaders := []string{}
-		if hasArrayParam || method == "POST" {
+		// 仅在接口支持 POST 且（不支持 GET 或存在必填数组/对象/body 参数）时使用 POST，避免误把 GET-only 接口（如 ListSites）标成 POST。
+		if hasPOST && (!hasGET || hasRequiredComplex) {
 			method = "POST"
+		} else if hasGET {
+			method = "GET"
+		}
+		notes := "ACS3 proxy automatically injects x-acs-date (ISO 8601) and signature headers. In cloud_api_query, query and headers values MUST be string arrays (e.g. {\"SiteId\":[\"123\"],\"PageNumber\":[\"1\"]}); never duplicate the same key in both query and body."
+		reqHeaders := []string{}
+		if method == "POST" {
 			reqHeaders = append(reqHeaders, `Content-Type: ["application/json"]`)
 			notes += " Send array/object parameters inside JSON body via POST rather than repeated query keys."
 		}
